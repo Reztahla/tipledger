@@ -1,0 +1,57 @@
+project_id = "tip-ledger"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[realtime]
+enabled = true
+
+[studio]
+enabled = true
+port = 54323
+api_url = "http://127.0.0.1"
+
+[inbucket]
+enabled = true
+port = 54324
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:5173"
+additional_redirect_urls = ["http://localhost:5173"]
+jwt_expiry = 3600
+enable_signup = false
+
+[auth.email]
+# The global auth setting prevents new users. Email itself remains enabled so
+# the seeded/invited users can complete passwordless OTP sign-in.
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
+# Local real-backend Playwright scenarios deliberately sign the invited owner
+# into isolated desktop and mobile browser contexts in rapid succession.
+max_frequency = "1ms"
+
+[auth.email.template.magic_link]
+subject = "Your TipLedger sign-in code"
+content_path = "./supabase/templates/magic-link.html"
+
+# Supabase Cron calls this with a shared token header instead of a user JWT.
+# Without the SCHEDULE_SYNC_TOKEN function secret it answers 503 and does
+# nothing.
+[functions.sync-schedule]
+verify_jwt = false
+
+# Don't declare a remotes block for the production project. With one, the
+# GitHub integration pushes this file's local db, api, auth, storage and
+# experimental settings (localhost site URL, 1ms OTP frequency) to production
+# on every merge, and can seed it. Production Auth and API settings live in
+# the dashboard. supabase/tests/config/auth-config.test.ts enforces this.

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-labelledby="title">
+  <title id="title">TipLedger</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e5c786"/>
+      <stop offset="1" stop-color="#bc8b45"/>
+    </linearGradient>
+  </defs>
+  <rect fill="url(#tile)" height="32" width="32"/>
+  <path d="M8 7.6h16v3.2h-6.4V23.4h-3.3V10.8H8z" fill="#1f1306"/>
+  <rect fill="#1f1306" fill-opacity="0.62" height="2.4" rx="0.7" width="4.2" x="20.2" y="13.8"/>
+  <rect fill="#1f1306" fill-opacity="0.62" height="2.4" rx="0.7" width="4.2" x="20.2" y="17.8"/>
+  <rect fill="#1f1306" fill-opacity="0.4" height="2" rx="1" width="16" x="8" y="24.2"/>
+</svg>

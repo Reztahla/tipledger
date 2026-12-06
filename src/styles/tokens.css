@@ -1,0 +1,244 @@
+/*
+ * TipLedger design tokens.
+ *
+ * Three dark themes share one stylesheet. :root carries Brass, the default;
+ * [data-palette='silver'] and [data-palette='violet'] override colours only.
+ *
+ * Token names are roles, not hues:
+ * - accent: actions and selection. --accent-fill and --on-accent-fill paint
+ *   filled controls (buttons, the brand mark, today, the selected day).
+ * - money: earnings amounts. owed: due-back owed to the server, shown as a
+ *   gain. received: payouts, credit and cash kept. success: confirmations.
+ *   danger: errors and destructive actions only.
+ * - chart-*: series colours for bars and lines; they carry no text.
+ * Every coloured value also carries a visible label, sign or icon. In every
+ * theme, text tokens meet WCAG AA (4.5:1) on --surface-0, --surface-1 and
+ * --surface-2, and chart fills hold 3:1 against --surface-1.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Brass: warm graphite, antique-brass controls, champagne money, green owed, steel-blue received. */
+  --surface-0: #000000;
+  --surface-1: #161512;
+  --surface-2: #201e1c;
+  --surface-3: #302d2a;
+  --surface-glow: rgb(209 162 91 / 14%);
+  --line: #292724;
+  --hairline: rgb(244 240 231 / 8%);
+  --hairline-strong: rgb(244 240 231 / 14%);
+  --field-line: #423f3b;
+  --disabled: #32302d;
+
+  --text: #f4f0e7;
+  --muted: #beb8af;
+  --muted-strong: #9b968d;
+
+  --accent: #deb86b;
+  --accent-soft: #ead19c;
+  --accent-tint: rgb(209 162 91 / 16%);
+  --accent-fill: #d1a25b;
+  --on-accent-fill: #1f1306;
+  --accent-top: #e3be7b;
+  --accent-sheen: rgb(255 255 255 / 45%);
+  --accent-shadow: rgb(209 162 91 / 42%);
+  --accent-glow: rgb(209 162 91 / 24%);
+  --focus-ring: #ebd6a3;
+  --mark-glyph: #1f1306;
+  --mark-line: rgb(31 19 6 / 62%);
+  --mark-rule: rgb(31 19 6 / 40%);
+
+  --money: #e7d8b4;
+  --money-tint: rgb(231 216 180 / 14%);
+  --owed: #91d49a;
+  --owed-tint: rgb(145 212 154 / 14%);
+  --received: #95c4e7;
+  --received-tint: rgb(149 196 231 / 15%);
+  --success: #91d49a;
+  --success-tint: rgb(145 212 154 / 14%);
+  --success-strong: #4e8a58;
+  --danger: #eb827b;
+  --danger-tint: rgb(235 130 123 / 13%);
+  --on-danger: #22100f;
+
+  --chart-accent: #deb86b;
+  --chart-wages: #e6d3a4;
+  --chart-owed: #91d49a;
+  --chart-received: #82b8df;
+  --chart-neutral: #78746e;
+  --chart-line: #f4f0e7;
+
+  --glass-fill: rgb(22 21 18 / 80%);
+  --glass-stroke: rgb(244 240 231 / 10%);
+  --ambient-glow: rgb(209 162 91 / 10%);
+  --card-sheen: inset 0 1px 0 rgb(255 240 215 / 6%);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23beb8af' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --surface-raised: var(--surface-2);
+  --glass-highlight: rgb(255 255 255 / 6%);
+  --glass-shadow: 0 1px 0 rgb(255 255 255 / 4%) inset;
+  --press-bead: rgb(255 255 255 / 16%);
+  --backdrop: rgb(0 0 0 / 62%);
+  --glass-blur: 24px;
+  --shadow-panel: 0 1.25rem 3rem rgb(0 0 0 / 55%);
+  --shadow-control: 0 1px 2px rgb(0 0 0 / 50%), 0 0 0 0.5px rgb(255 255 255 / 6%);
+
+  /* Theme picker previews stay fixed whichever theme is active. */
+  --preview-brass-accent: #d1a25b;
+  --preview-brass-glyph: #1f1306;
+  --preview-brass-line: rgb(31 19 6 / 62%);
+  --preview-brass-rule: rgb(31 19 6 / 40%);
+  --preview-silver-accent: #e6e8ea;
+  --preview-silver-glyph: #0d0d0d;
+  --preview-silver-line: rgb(13 13 13 / 62%);
+  --preview-silver-rule: rgb(13 13 13 / 40%);
+  --preview-violet-accent: #a78bff;
+  --preview-violet-glyph: #f8f5ff;
+  --preview-violet-line: #ffd181;
+  --preview-violet-rule: #d2b8ff;
+
+  /* Typography */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', sans-serif;
+  --font-display-size: clamp(2rem, 9vw, 2.5rem);
+  --font-title: 2.125rem;
+  --font-section: 1.0625rem;
+  --font-body: 1rem;
+  --font-label: 0.875rem;
+  --font-caption: 0.8125rem;
+  --font-eyebrow: 0.8125rem;
+
+  /* Geometry */
+  --radius-control: 0.75rem;
+  --radius-action: 0.875rem;
+  --radius-panel: 1.25rem;
+  --radius-pill: 999px;
+  --space-1: 0.25rem;
+  --space-2: 0.375rem;
+  --space-3: 0.5rem;
+  --space-4: 0.75rem;
+  --space-5: 1rem;
+  --space-6: 1.5rem;
+  --space-7: 2rem;
+  --gutter: 1rem;
+  --nav-height: 4.25rem;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* Silver service: black and steel greys, frosted-silver controls, platinum text, sterling money, green owed, azure received. */
+:root[data-palette='silver'] {
+  --surface-0: #000000;
+  --surface-1: #141517;
+  --surface-2: #1d1f21;
+  --surface-3: #2c2e31;
+  --surface-glow: rgb(230 232 234 / 11%);
+  --line: #26282a;
+  --hairline: rgb(230 232 234 / 8%);
+  --hairline-strong: rgb(230 232 234 / 14%);
+  --field-line: #3e4043;
+  --disabled: #2f3033;
+
+  --text: #e6e8ea;
+  --muted: #b8bbbe;
+  --muted-strong: #95989d;
+
+  --accent: #e6e8ea;
+  --accent-soft: #e6e8ea;
+  --accent-tint: rgb(230 232 234 / 16%);
+  --accent-fill: #e6e8ea;
+  --on-accent-fill: #0d0d0d;
+  --accent-top: #ffffff;
+  --accent-sheen: rgb(255 255 255 / 90%);
+  --accent-shadow: rgb(230 232 234 / 42%);
+  --accent-glow: rgb(230 232 234 / 24%);
+  --focus-ring: #e6e8ea;
+  --mark-glyph: #0d0d0d;
+  --mark-line: rgb(13 13 13 / 62%);
+  --mark-rule: rgb(13 13 13 / 40%);
+
+  --money: #c9d6e0;
+  --money-tint: rgb(201 214 224 / 14%);
+  --owed: #75d78d;
+  --owed-tint: rgb(117 215 141 / 14%);
+  --received: #6db0f4;
+  --received-tint: rgb(109 176 244 / 15%);
+  --success: #75d78d;
+  --success-tint: rgb(117 215 141 / 14%);
+  --success-strong: #3d8e53;
+  --danger: #f2716a;
+  --danger-tint: rgb(242 113 106 / 13%);
+  --on-danger: #0d0d0d;
+
+  --chart-accent: #dcdee1;
+  --chart-wages: #f4bd62;
+  --chart-owed: #75d78d;
+  --chart-received: #60aaf3;
+  --chart-neutral: #707274;
+  --chart-line: #f4bd62;
+
+  --glass-fill: rgb(20 21 23 / 80%);
+  --glass-stroke: rgb(230 232 234 / 10%);
+  --ambient-glow: rgb(230 232 234 / 7%);
+  --card-sheen: inset 0 1px 0 rgb(255 255 255 / 5%);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23b8bbbe' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Evening Violet: The original palette: plum-charcoal cards, a violet accent, amber money, green owed, sky-blue received. */
+:root[data-palette='violet'] {
+  --surface-0: #000000;
+  --surface-1: #121016;
+  --surface-2: #1c1a22;
+  --surface-3: #2a2732;
+  --surface-glow: rgb(167 139 255 / 16%);
+  --line: #2b2833;
+  --hairline: rgb(245 242 250 / 8%);
+  --hairline-strong: rgb(245 242 250 / 14%);
+  --field-line: #3f3a48;
+  --disabled: #34303b;
+
+  --text: #f5f2fa;
+  --muted: #b3adbe;
+  --muted-strong: #8f899a;
+
+  --accent: #a78bff;
+  --accent-soft: #c9b8ff;
+  --accent-tint: rgb(167 139 255 / 16%);
+  --accent-fill: #a78bff;
+  --on-accent-fill: #120d1f;
+  --accent-top: #bba5ff;
+  --accent-sheen: rgb(255 255 255 / 40%);
+  --accent-shadow: rgb(167 139 255 / 42%);
+  --accent-glow: rgb(167 139 255 / 24%);
+  --focus-ring: #cbb9ff;
+  --mark-glyph: #f8f5ff;
+  --mark-line: #ffd181;
+  --mark-rule: #d2b8ff;
+
+  --money: #e8c47e;
+  --money-tint: rgb(232 196 126 / 14%);
+  --owed: #8fdcae;
+  --owed-tint: rgb(143 220 174 / 14%);
+  --received: #86c7ed;
+  --received-tint: rgb(134 199 237 / 15%);
+  --success: #8fdcae;
+  --success-tint: rgb(143 220 174 / 14%);
+  --success-strong: #3f9c6c;
+  --danger: #ff9e8c;
+  --danger-tint: rgb(255 158 140 / 13%);
+  --on-danger: #1f0d09;
+
+  --chart-accent: #a78bff;
+  --chart-wages: #e8c47e;
+  --chart-owed: #8fdcae;
+  --chart-received: #7cc1e9;
+  --chart-neutral: #727078;
+  --chart-line: #e8c47e;
+
+  --glass-fill: rgb(18 16 22 / 80%);
+  --glass-stroke: rgb(245 242 250 / 10%);
+  --ambient-glow: rgb(167 139 255 / 12%);
+  --card-sheen: inset 0 1px 0 rgb(255 255 255 / 4%);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23b3adbe' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}

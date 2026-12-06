@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Start local Supabase
+        run: npx supabase start >/dev/null 2>&1
+
+      - name: Reset the local database and run pgTAP
+        run: |
+          npx supabase db reset --local
+          npx supabase test db --local
+          npx supabase db lint --local --level error
+
+      - name: Check seed.sql refuses a database that has households
+        run: |
+          if output=$(docker exec -i supabase_db_tip-ledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q < supabase/seed.sql 2>&1); then
+            echo "seed.sql ran again on a database that already has households" >&2
+            exit 1
+          fi
+          grep -q 'seed.sql is synthetic and runs only on an empty local database' <<<"$output" || { echo "$output" >&2; exit 1; }
+
+      - name: Verify application quality gates
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Verify live private PWA workflows
+        run: npm run test:e2e
