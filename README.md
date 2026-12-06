@@ -66,7 +66,7 @@ This repository contains no real data. `supabase/seed.sql` and all test fixtures
 
 ## Related
 
-- [TipLedger House](https://github.com/Reztahla/tipledger-house): the same ledger extended with organizations, where a manager gets read-only access to staff ledgers.
+- [TipLedger House](https://github.com/Reztahla/tipledger-house-public): the same ledger extended with organizations, where a manager gets read-only access to staff ledgers.
 
 ## License
 
