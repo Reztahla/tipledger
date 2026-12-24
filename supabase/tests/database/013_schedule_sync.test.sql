@@ -420,19 +420,36 @@ select is(
 --   Oct 31 16:30-23:00, Nov 2 16:00-01:00, Nov 4 05:59-09:00 (the morning of
 --   Nov 5), Nov 5 06:00-09:00, Nov 6 16:00-22:00, Nov 7 and Nov 8 16:00 (no end).
 set local role postgres;
+-- Keep the sync's fixed dates above for the conversion assertions. For listing,
+-- move the oldest planned shift to yesterday so it stays inside the lookback.
+create function pg_temp.listing_date(p_fixture_date date)
+returns date
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select public.edmonton_business_date(pg_catalog.now()) - 1 + (p_fixture_date - date '2026-10-31');
+$$;
+update public.planned_shifts as planned
+set work_date = pg_temp.listing_date(planned.work_date),
+    starts_at = planned.starts_at + (pg_temp.listing_date(planned.work_date) - planned.work_date) * interval '24 hours',
+    ends_at = planned.ends_at + (pg_temp.listing_date(planned.work_date) - planned.work_date) * interval '24 hours'
+where planned.household_id = '00000000-0000-0000-0000-000000000100';
+
 create temp table logged_fixture (shift_id uuid, household_id uuid, work_date date, status text, start_minute integer, end_minute integer) on commit drop;
 insert into logged_fixture values
   -- Only an after-midnight segment of an overnight shift.
-  ('00000000-0000-0000-0000-000000000330', '00000000-0000-0000-0000-000000000100', '2026-11-02', 'active', 15, 60),
+  ('00000000-0000-0000-0000-000000000330', '00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-11-02'), 'active', 15, 60),
   -- 06:30 on Nov 4 is almost a day before the planned 05:59 start on Nov 5.
-  ('00000000-0000-0000-0000-000000000332', '00000000-0000-0000-0000-000000000100', '2026-11-04', 'active', 390, 480),
+  ('00000000-0000-0000-0000-000000000332', '00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-11-04'), 'active', 390, 480),
   -- Another household's shift at the same hours.
-  ('00000000-0000-0000-0000-000000000334', '00000000-0000-0000-0000-000000000200', '2026-11-05', 'active', 360, 540),
+  ('00000000-0000-0000-0000-000000000334', '00000000-0000-0000-0000-000000000200', pg_temp.listing_date('2026-11-05'), 'active', 360, 540),
   -- A lunch before a planned dinner.
-  ('00000000-0000-0000-0000-000000000336', '00000000-0000-0000-0000-000000000100', '2026-11-06', 'active', 660, 900),
-  ('00000000-0000-0000-0000-000000000338', '00000000-0000-0000-0000-000000000100', '2026-11-07', 'draft', 960, 1320),
-  ('00000000-0000-0000-0000-000000000340', '00000000-0000-0000-0000-000000000100', '2026-11-08', 'active', 960, 1320),
-  ('00000000-0000-0000-0000-000000000342', '00000000-0000-0000-0000-000000000100', '2026-10-31', 'deleted', 990, 1380);
+  ('00000000-0000-0000-0000-000000000336', '00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-11-06'), 'active', 660, 900),
+  ('00000000-0000-0000-0000-000000000338', '00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-11-07'), 'draft', 960, 1320),
+  ('00000000-0000-0000-0000-000000000340', '00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-11-08'), 'active', 960, 1320),
+  ('00000000-0000-0000-0000-000000000342', '00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-10-31'), 'deleted', 990, 1380);
 insert into public.shifts (id, household_id, work_date, status, created_by)
 select shift_id, household_id, work_date, 'draft',
   case when household_id = '00000000-0000-0000-0000-000000000200' then '00000000-0000-0000-0000-000000000003'::uuid else '00000000-0000-0000-0000-000000000002'::uuid end
@@ -453,47 +470,47 @@ where shift.id = fixture.shift_id and fixture.status <> 'draft';
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
 select is(
-  jsonb_array_length(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-10-25', '2026-11-30')),
+  jsonb_array_length(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-10-25'), pg_temp.listing_date('2026-11-30'))),
   7,
   'listing returns scheduled shifts only'
 );
 select is(
-  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-10-25', '2026-11-30')) as item where item ->> 'workDate' = '2026-11-02'),
+  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-10-25'), pg_temp.listing_date('2026-11-30'))) as item where (item ->> 'workDate')::date = pg_temp.listing_date('2026-11-02')),
   'true',
   'an after-midnight segment logs an overnight planned shift'
 );
 select is(
-  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-10-25', '2026-11-30')) as item where item ->> 'workDate' = '2026-11-04'),
+  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-10-25'), pg_temp.listing_date('2026-11-30'))) as item where (item ->> 'workDate')::date = pg_temp.listing_date('2026-11-04')),
   'false',
   'a segment early in the business day does not log a planned start just before the next rollover'
 );
 select is(
-  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-10-25', '2026-11-30')) as item where item ->> 'workDate' = '2026-11-05'),
+  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-10-25'), pg_temp.listing_date('2026-11-30'))) as item where (item ->> 'workDate')::date = pg_temp.listing_date('2026-11-05')),
   'false',
   'another household''s shift does not log a planned shift'
 );
 select is(
-  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-10-25', '2026-11-30')) as item where item ->> 'workDate' = '2026-11-06'),
+  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-10-25'), pg_temp.listing_date('2026-11-30'))) as item where (item ->> 'workDate')::date = pg_temp.listing_date('2026-11-06')),
   'false',
   'a lunch on the same date does not log a planned dinner'
 );
 select is(
-  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-10-25', '2026-11-30')) as item where item ->> 'workDate' = '2026-11-07'),
+  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-10-25'), pg_temp.listing_date('2026-11-30'))) as item where (item ->> 'workDate')::date = pg_temp.listing_date('2026-11-07')),
   'false',
   'a draft shift does not log a planned shift'
 );
 select is(
-  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-10-25', '2026-11-30')) as item where item ->> 'workDate' = '2026-11-08'),
+  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-10-25'), pg_temp.listing_date('2026-11-30'))) as item where (item ->> 'workDate')::date = pg_temp.listing_date('2026-11-08')),
   'true',
   'a segment covering the start logs a planned shift with no end'
 );
 select is(
-  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-10-25', '2026-11-30')) as item where item ->> 'workDate' = '2026-10-31'),
+  (select item ->> 'hasLoggedShift' from jsonb_array_elements(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-10-25'), pg_temp.listing_date('2026-11-30'))) as item where (item ->> 'workDate')::date = pg_temp.listing_date('2026-10-31')),
   'false',
   'a deleted shift does not log a planned shift'
 );
 select throws_ok(
-  $$select public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-11-30', '2026-10-25')$$,
+  $$select public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-11-30'), pg_temp.listing_date('2026-10-25'))$$,
   '22023', 'planned shift query is invalid', 'an inverted range is rejected'
 );
 select throws_ok(
@@ -516,7 +533,7 @@ select throws_ok(
   '42501', 'permission denied for table planned_shifts', 'another household cannot read planned shifts directly'
 );
 select throws_ok(
-  $$select public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-10-25', '2026-11-30')$$,
+  $$select public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date('2026-10-25'), pg_temp.listing_date('2026-11-30'))$$,
   '42501', 'planned shifts are unavailable', 'another household cannot list planned shifts'
 );
 select throws_ok(

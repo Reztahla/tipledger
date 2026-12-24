@@ -60,8 +60,19 @@ insert into public.source_documents (id, household_id, filename)
 values ('00000000-0000-0000-0000-000000002302', '00000000-0000-0000-0000-000000000100', 'synthetic.txt');
 insert into public.schedule_sources (id, household_id, vault_secret_id, url_hint, created_by)
 values ('00000000-0000-0000-0000-000000002303', '00000000-0000-0000-0000-000000000100', '00000000-0000-0000-0000-000000002304', 'synthetic source', '00000000-0000-0000-0000-000000000001');
+-- Keep the planned shift inside the rolling lookback.
+create function pg_temp.listing_date()
+returns date
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select public.edmonton_business_date(pg_catalog.now()) - 1;
+$$;
+
 insert into public.planned_shifts (id, household_id, source_id, external_uid, starts_at, work_date, start_minute)
-values ('00000000-0000-0000-0000-000000002305', '00000000-0000-0000-0000-000000000100', '00000000-0000-0000-0000-000000002303', 'synthetic-uid', '2026-11-10T23:00:00Z', '2026-11-10', 1020);
+values ('00000000-0000-0000-0000-000000002305', '00000000-0000-0000-0000-000000000100', '00000000-0000-0000-0000-000000002303', 'synthetic-uid', (pg_temp.listing_date() + time '23:00') at time zone 'UTC', pg_temp.listing_date(), 1020);
 
 -- The household owner.
 set local role authenticated;
@@ -135,21 +146,21 @@ select throws_ok(
   '42501', 'permission denied for table planned_shifts', 'an owner cannot read planned shift columns directly'
 );
 select is(
-  jsonb_array_length(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-11-01', '2026-11-30')),
+  jsonb_array_length(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date() - 9, pg_temp.listing_date() + 20)),
   1, 'an owner still lists planned shifts'
 );
 select is(
-  public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-11-01', '2026-11-30') -> 0 ->> 'id',
+  public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date() - 9, pg_temp.listing_date() + 20) -> 0 ->> 'id',
   '00000000-0000-0000-0000-000000002305', 'the list returns the planned shift'
 );
 select is(
   (select array_agg(key order by key) from jsonb_object_keys(
-    public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-11-01', '2026-11-30') -> 0) as key),
+    public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date() - 9, pg_temp.listing_date() + 20) -> 0) as key),
   array['endMinute', 'endsAt', 'hasLoggedShift', 'id', 'startMinute', 'startsAt', 'workDate'],
   'the list returns only the curated columns'
 );
 select ok(
-  public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-11-01', '2026-11-30')::text not like '%synthetic-uid%',
+  public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date() - 9, pg_temp.listing_date() + 20)::text not like '%synthetic-uid%',
   'the list omits the external UID'
 );
 
@@ -183,7 +194,7 @@ select throws_ok(
   '42501', 'permission denied for table planned_shifts', 'an editor cannot select planned shifts directly'
 );
 select is(
-  jsonb_array_length(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-11-01', '2026-11-30')),
+  jsonb_array_length(public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date() - 9, pg_temp.listing_date() + 20)),
   1, 'an editor still lists planned shifts'
 );
 
@@ -200,7 +211,7 @@ select throws_ok(
   '42501', 'permission denied for table profiles', 'an outsider cannot claim an email address'
 );
 select throws_ok(
-  $$select public.list_planned_shifts('00000000-0000-0000-0000-000000000100', '2026-11-01', '2026-11-30')$$,
+  $$select public.list_planned_shifts('00000000-0000-0000-0000-000000000100', pg_temp.listing_date() - 9, pg_temp.listing_date() + 20)$$,
   '42501', 'planned shifts are unavailable', 'an outsider cannot list planned shifts'
 );
 
